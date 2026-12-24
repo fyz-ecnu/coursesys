@@ -5,13 +5,13 @@
 
     <resultMap id="bidViewResultMap" type="com.example.coursesys.dto.response.BidView">
         <constructor>
-            <arg column="bid_id" javaType="long"/>
-            <arg column="round_no" javaType="int"/>
-            <arg column="class_id" javaType="long"/>
+            <arg column="bid_id" javaType="_long"/>
+            <arg column="round_no" javaType="_int"/>
+            <arg column="class_id" javaType="_long"/>
             <arg column="course_code" javaType="java.lang.String"/>
             <arg column="course_name" javaType="java.lang.String"/>
             <arg column="jxbmc" javaType="java.lang.String"/>
-            <arg column="points" javaType="int"/>
+            <arg column="points" javaType="_int"/>
             <arg column="weight_snapshot" javaType="java.lang.Integer"/>
             <arg column="status" javaType="com.example.coursesys.enums.BidStatus"/>
             <arg column="result_rank" javaType="java.lang.Integer"/>

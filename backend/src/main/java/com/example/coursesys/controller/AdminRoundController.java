@@ -6,8 +6,10 @@ import com.example.coursesys.common.exception.BusinessException;
 import com.example.coursesys.dto.response.DrawResponse;
 import com.example.coursesys.dto.response.ReleasePendingResponse;
 import com.example.coursesys.dto.response.RoundActionResponse;
+import com.example.coursesys.dto.response.SimulateBidsResponse;
 import com.example.coursesys.security.LoginUser;
 import com.example.coursesys.service.concurrency.ReleaseService;
+import com.example.coursesys.service.selection.BidSimulationService;
 import com.example.coursesys.service.selection.RoundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,6 +22,7 @@ public class AdminRoundController {
 
     private final RoundService roundService;
     private final ReleaseService releaseService;
+    private final BidSimulationService bidSimulationService;
 
     @PostMapping("/{roundNo}/start")
     public ApiResponse<RoundActionResponse> start(@PathVariable int roundNo,
@@ -43,6 +46,15 @@ public class AdminRoundController {
     public ApiResponse<RoundActionResponse> publish(@PathVariable int roundNo,
                                                     @AuthenticationPrincipal LoginUser loginUser) {
         return ApiResponse.ok(roundService.publishRound(roundNo, operatorId(loginUser)));
+    }
+
+    @PostMapping("/{roundNo}/simulate")
+    public ApiResponse<SimulateBidsResponse> simulate(
+            @PathVariable int roundNo,
+            @RequestParam(defaultValue = "600") int studentCount,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        return ApiResponse.ok(
+                bidSimulationService.simulateBids(roundNo, studentCount, operatorId(loginUser)));
     }
 
     @PostMapping("/3/release-pending")

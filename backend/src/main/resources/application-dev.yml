@@ -2,4 +2,4 @@
 logging:
   level:
     com.example.coursesys: INFO
-    com.example.coursesys.mapper: DEBUG
+    com.example.coursesys.mapper: INFO

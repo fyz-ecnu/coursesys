@@ -21,7 +21,7 @@ const router = createRouter({
         { path: '', redirect: '/student/selection' },
         { path: 'selection', component: () => import('@/views/student/SelectionView.vue') },
         { path: 'bids', component: () => import('@/views/student/MyBidsView.vue') },
-        { path: 'results', component: () => import('@/views/student/ResultsView.vue') },
+        { path: 'results', redirect: '/student/bids' },
         { path: 'enrollments', component: () => import('@/views/student/EnrollmentsView.vue') },
         { path: 'timetable', component: () => import('@/views/student/TimetableView.vue') },
       ],

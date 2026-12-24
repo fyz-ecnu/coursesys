@@ -32,9 +32,9 @@ export const CAMPAIGN_STATE_TEXT: Record<string, string> = {
 }
 
 export const BID_STATUS_TEXT: Record<string, string> = {
-  ACTIVE: '有效',
-  WON: '中签',
-  LOST: '落选',
+  ACTIVE: '待筛选',
+  WON: '已中签',
+  LOST: '未中签',
   WITHDRAWN: '已撤回',
 }
 

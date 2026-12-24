@@ -5,7 +5,6 @@
       <el-menu mode="horizontal" :default-active="route.path" router class="nav-menu">
         <el-menu-item index="/student/selection">选课</el-menu-item>
         <el-menu-item index="/student/bids">我的志愿</el-menu-item>
-        <el-menu-item index="/student/results">我的结果</el-menu-item>
         <el-menu-item index="/student/enrollments">我的课程</el-menu-item>
         <el-menu-item index="/student/timetable">我的课表</el-menu-item>
       </el-menu>

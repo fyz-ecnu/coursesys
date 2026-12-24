@@ -69,6 +69,82 @@
       <el-card>
         <template #header>
           <div class="card-header">
+            <span>一键仿真模拟选课</span>
+            <span class="muted">批量生成真实学生投点，重点制造「文化、审美与诠释」等热门通识课超额竞争</span>
+          </div>
+        </template>
+
+        <div class="sim-bar">
+          <div class="sim-desc">
+            <div>
+              在第 1 轮或第 2 轮处于「填报中」时，可一键模拟大批学生投点（自动保留演示账号
+              <strong>20230001</strong> 不参与模拟，方便你登录体验意愿值加权抽签）。
+            </div>
+            <div class="release-hint" v-if="biddingRoundNo">
+              当前可仿真轮次：<strong>第 {{ biddingRoundNo }} 轮（填报中）</strong>
+            </div>
+            <div class="release-hint" v-else>
+              请先开始第 1 轮或第 2 轮（使其进入「填报中」状态）后再执行仿真。
+            </div>
+          </div>
+          <div class="sim-controls">
+            <el-select v-model="simStudentCount" style="width: 140px" :disabled="!biddingRoundNo || simLoading">
+              <el-option :value="300" label="模拟 300 人" />
+              <el-option :value="600" label="模拟 600 人" />
+              <el-option :value="1000" label="模拟 1000 人" />
+            </el-select>
+            <el-button
+              type="success"
+              :disabled="!biddingRoundNo || actionLoading"
+              :loading="simLoading"
+              @click="handleSimulate"
+            >
+              {{ biddingRoundNo ? `一键仿真投点（第 ${biddingRoundNo} 轮）` : '一键仿真投点' }}
+            </el-button>
+          </div>
+        </div>
+
+        <template v-if="simResult">
+          <el-divider />
+          <div class="sim-summary">
+            <span>第 {{ simResult.roundNo }} 轮仿真完成：</span>
+            <span>参与学生 <strong>{{ simResult.simulatedStudents }}</strong> 人，</span>
+            <span>生成志愿 <strong>{{ simResult.bidsCreated }}</strong> 条，</span>
+            <span>超额竞争教学班 <strong>{{ simResult.oversubscribedClassCount }}</strong> 个</span>
+            <span class="muted ml8">（耗时 {{ simResult.durationMs }} ms）</span>
+          </div>
+          <el-table
+            v-if="simResult.topHotClasses.length"
+            :data="simResult.topHotClasses"
+            size="small"
+            border
+            stripe
+            class="sim-table"
+          >
+            <el-table-column prop="courseName" label="热门课程名称" min-width="150" show-overflow-tooltip />
+            <el-table-column prop="kzmc" label="课程分类" width="140" show-overflow-tooltip>
+              <template #default="{ row }">
+                <el-tag v-if="row.kzmc" size="small" type="warning">{{ row.kzmc }}</el-tag>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="jxbmc" label="教学班" min-width="170" show-overflow-tooltip />
+            <el-table-column prop="availableSeats" label="当前余量" width="85" align="right" />
+            <el-table-column prop="bidCount" label="投点人数" width="85" align="right" />
+            <el-table-column label="竞争倍数" width="95" align="center">
+              <template #default="{ row }">
+                <el-tag :type="row.bidCount > row.availableSeats ? 'danger' : 'info'" size="small">
+                  {{ row.availableSeats > 0 ? (row.bidCount / row.availableSeats).toFixed(1) + 'x' : '-' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </el-card>
+
+      <el-card>
+        <template #header>
+          <div class="card-header">
             <span>模拟 12:00 放号</span>
             <span class="muted">第三轮退课暂存名额统一释放</span>
           </div>
@@ -138,9 +214,11 @@ import {
   getStatsOverview,
   publishRound,
   releasePending,
+  simulateRoundBids,
   startRound,
   type AuditLogItem,
   type RoundStats,
+  type SimulateBidsResult,
 } from '@/api/admin'
 import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue'
 import { CAMPAIGN_STATE_TEXT, ROUND_STATE_TEXT } from '@/utils/constants'
@@ -470,7 +548,7 @@ async function handleConfirm() {
     await loadAll()
   } catch (e: any) {
     ElMessage.error(e?.message || '操作失败')
-    if (e?.code === 'ROUND_STATE_CONFLICT') {
+    if (e?.code === 'ROUND_STATE_CONFLICT' || e?.code === 'NETWORK_ERROR') {
       dialogVisible.value = false
       pendingAction.value = null
       await loadAll()
@@ -584,6 +662,34 @@ function formatDateTime(value: string) {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
+const simStudentCount = ref(600)
+const simLoading = ref(false)
+const simResult = ref<SimulateBidsResult | null>(null)
+
+const biddingRoundNo = computed(() => {
+  const rounds = dashboard.value?.rounds || []
+  const active = rounds.find(
+    (r) => (r.roundNo === 1 || r.roundNo === 2) && r.state === 'BIDDING'
+  )
+  return active ? active.roundNo : null
+})
+
+async function handleSimulate() {
+  if (!biddingRoundNo.value) return
+  simLoading.value = true
+  try {
+    simResult.value = await simulateRoundBids(biddingRoundNo.value, simStudentCount.value)
+    ElMessage.success(
+      `仿真完成：已为 ${simResult.value.simulatedStudents} 名学生生成 ${simResult.value.bidsCreated} 条志愿，产生 ${simResult.value.oversubscribedClassCount} 个超额竞争教学班`
+    )
+    await loadAll()
+  } catch (e: any) {
+    ElMessage.error(e?.message || '仿真模拟选课失败')
+  } finally {
+    simLoading.value = false
+  }
+}
+
 onMounted(loadAll)
 </script>
 
@@ -687,5 +793,32 @@ onMounted(loadAll)
 }
 .empty-card {
   min-height: 240px;
+}
+.sim-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.sim-desc {
+  flex: 1;
+  min-width: 260px;
+  font-size: 13px;
+  color: #606266;
+  line-height: 1.6;
+}
+.sim-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sim-summary {
+  font-size: 13px;
+  color: #303133;
+  margin-bottom: 10px;
+}
+.sim-table {
+  margin-top: 8px;
 }
 </style>
